@@ -5,7 +5,7 @@ WORKDIR /opt/anime-studio
 COPY cloud/setup.py cloud/setup.py
 COPY vendor/ vendor/
 RUN python cloud/setup.py --comfy /opt/ComfyUI && python -m pip install runpod==1.12.0 boto3==1.40.76
-COPY studio.py loras.py personaje-loras.json modelos.json suite.json ./
+COPY handler.py studio.py loras.py personaje-loras.json modelos.json suite.json ./
 COPY serverless/handler.py serverless/schema.json serverless/__init__.py serverless/
 # Workflows and character images travel with requests, not inside the container.
-CMD ["python", "-u", "serverless/handler.py"]
+CMD ["python", "-u", "handler.py"]
