@@ -1,0 +1,101 @@
+NUESTRO ENDPOINT SERVERLESS — H3 principal, Wan como alternativa
+=============================================================
+
+Esto NO es la plantilla Wan2.2 del Hub. Es un worker propio de la suite:
+  PC: referencias + plano + workflow elegido
+    → RunPod Serverless: ComfyUI privado + modelos del catálogo
+    → archivo de imagen/vídeo de vuelta al PC
+
+ESTADO
+El handler, cliente y los 15 módulos por perfil están adaptados y probados
+con ejecución simulada. Aún no se ha construido la imagen ni ejecutado un
+render en GPU de nube. Este PC no tiene Docker. No hay un endpoint creado.
+La construcción puede hacerse en RunPod desde GitHub, sin instalar Docker aquí.
+
+QUÉ CAMBIA DE MODELO
+H3: fichas, decorados y las ramas de animación H3.
+Qwen: expresiones, cámaras, composición y poses.
+FLUX Klein 9B: alternativa QuadView.
+Wan Animate 2: transferencia de actuación para comparar con H3.
+RealESRGAN: acabado x2.
+Cada petición escoge un workflow. No se cargan todos simultáneamente.
+No se sustituyen nombres de modelos incompatibles dentro del mismo grafo.
+La LoRA de personaje sigue sin entrenarse.
+
+FUENTE PARA SUBIR A TU GITHUB
+El ZIP Anime-Studio-Serverless-Fuente.zip contiene SOLO código, manifiestos,
+catálogo y dependencias del worker. No incluye tus imágenes ni vídeos.
+Descomprimir y subir su contenido a un repositorio propio (mejor privado).
+En ese repositorio Dockerfile queda en la RAÍZ.
+La suite completa sigue en Anime-Studio-Nube-24-48GB.zip para usarla en el PC.
+
+DESPLIEGUE DESDE EL NAVEGADOR DE LA CUENTA CON CRÉDITOS
+1. Serverless → New Endpoint → GitHub Repo / Deploy from GitHub.
+2. Conectar GitHub y seleccionar TU repositorio, rama y Dockerfile de raíz.
+3. Endpoint de tipo Queue, un GPU por worker, Active workers=0, Max workers=1.
+4. Para esta primera prueba usar perfil nube48 y GPU de 48 GB compatible con
+   CUDA 13; excluir hosts con CUDA más antigua. No usar la plantilla Wan del Hub.
+5. Disco del contenedor: orientación 40 GB. Los pesos van en volumen aparte.
+6. Volumen persistente montado en /runpod-volume, en el mismo centro que la GPU.
+   H3 necesita 52,5 GB de archivos del catálogo. La selección principal
+   H3+Qwen+Wan+acabado suma 96,8 GB; el catálogo completo, 132,0 GB.
+   Un volumen de 150–200 GB deja margen. La capacidad libre real manda.
+   El almacenamiento es un gasto persistente aunque Active workers sea cero:
+   revisar y aceptar la tarifa que muestre TU cuenta antes de crearlo.
+7. Variables: STUDIO_PROFILE=nube48. Las otras rutas ya están en Dockerfile.
+   FlashBoot activado; Execution timeout=1800 s; Init timeout orientativo=900 s.
+   No añadir workers activos. Revisar la tarifa de la GPU elegida en la consola.
+
+No se ha elegido una GPU disponible ni una tarifa desde la cuenta con créditos:
+la sesión MCP conectada es otra cuenta. Confirmar hardware, región y precio en
+la sesión de navegador correcta antes de lanzar recursos.
+
+PESOS Y ARRANQUE
+Los modelos se descargan del catálogo verificado al volumen cuando un módulo
+los necesita por primera vez. Las descargas comprueban tamaño y SHA256.
+La primera petición puede tardar varios minutos y ese arranque consume créditos.
+Los siguientes workers reutilizan los archivos; todavía tienen que cargarlos.
+No prometemos que 24 GB sirvan para todos los módulos ni tiempos sin medir.
+Para un endpoint nube24 cambiar STUDIO_PROFILE y el cliente a nube24; es otra
+configuración de despliegue. H3 W4A8 se elige con el catálogo del perfil.
+El SDK procesa una sola petición simultánea por worker.
+Si una rama FLUX exige aceptar términos de Hugging Face, hacerlo tú y configurar
+HF_TOKEN en los secretos/entorno del worker. No incluirlo en código ni chat.
+
+PRIMERA PRUEBA PROPIA
+Usar 07_actuacion_h3: retrato aprobado + cuerpo aprobado + vídeo hablando previo.
+Eso prueba H3 y nuestras referencias, sin generar otro personaje ni decorado.
+Comparar después 07B_actuacion_wan. No entrenar una LoRA antes de esta comparación.
+
+El asistente local acepta ahora como servidor:
+  https://api.runpod.ai/v2/ID_DE_TU_ENDPOINT
+Para un endpoint Serverless usa RUNPOD_API_KEY en el entorno LOCAL de la cuenta
+que tiene los créditos. No se envía al contenedor ni se registra en estado.json.
+No pegar la clave en el chat. La consola permite también enviar un JSON de prueba
+sin crear una clave: preparar-prueba.py genera el JSON con las referencias.
+
+  python serverless/preparar-prueba.py
+
+Produce serverless/prueba-h3.json (privado; no subir al repositorio).
+Copiar su contenido al cuadro JSON de la pestaña Requests / prueba del endpoint
+y enviar UN trabajo. No repetir si está en cola o inicializando: comprobar el
+mismo ID. La respuesta pequeña contiene el vídeo en base64; con el cliente se
+descarga automáticamente como MP4.
+
+SALIDAS GRANDES
+La primera prueba puede devolver hasta 4 MB de archivos mediante base64.
+Para planos mayores, configurar almacenamiento S3 y estas variables del worker:
+S3_BUCKET, S3_ENDPOINT_URL si no es AWS, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY,
+y AWS_DEFAULT_REGION si el proveedor lo requiere. No incluir claves en GitHub.
+Entonces devuelve enlaces firmados válidos una hora y el cliente los descarga.
+Si no hay S3 y el archivo supera el límite, se conserva en el volumen y devuelve
+la ruta de recuperación; no se pierde el render pagado ni se repite a escondidas.
+
+Los archivos de referencia y el workflow viajan en la petición, no se publican
+en el repositorio ni se incorporan a la imagen. Se aplican límites de prueba:
+8 MB de entrada, nodos del inventario de la suite, 40 pasos como máximo y una
+imagen/plano por petición. ComfyUI escucha solo en localhost dentro del worker.
+
+Documentación oficial:
+https://docs.runpod.io/serverless/workers/github-integration
+https://docs.runpod.io/serverless/endpoints/send-requests

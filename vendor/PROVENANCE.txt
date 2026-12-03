@@ -1,0 +1,14 @@
+RebelsAnimate2/__init__.py y nodes.py:
+https://github.com/RealRebelAI/Rebels_w3a8_Loader
+Base 648fe18b7eb5aba8d14cc0b3c8ae6fb457f7db63, con arreglos locales para
+compartir módulos GGUF y usar GGUFModelPatcher. Se conserva el código original.
+
+gguf-ops.py:
+https://github.com/city96/ComfyUI-GGUF
+Base 6ea2651e7df66d7585f6ffee804b20e92fb38b8a, cambio local en new_empty:
+tensor_shape = new_tensor.size() para soportar dimensiones desempaquetadas.
+Se instala solo sobre ese commit. Ver LICENSE-GGUF.
+
+Los workflows de sources/ conservan su autoría; las adaptaciones y prompts
+de workflows/nube24 y nube48 los genera build.py a partir de nodos nativos.
+No se incluyen pesos de modelos ni se modifica su licencia.

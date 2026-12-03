@@ -1,0 +1,5 @@
+.env
+__pycache__/
+*.pyc
+assets/
+prueba-h3.json

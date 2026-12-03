@@ -1,0 +1,442 @@
+{
+  "profiles": {
+    "nube24": {
+      "width": 640,
+      "height": 384,
+      "length": 73,
+      "steps": 8,
+      "image_width": 1024,
+      "image_height": 768,
+      "h3": "minimax_h3_ref2va_pruned_w4a8_mixed.safetensors",
+      "ram_gb": 64
+    },
+    "nube48": {
+      "width": 960,
+      "height": 544,
+      "length": 124,
+      "steps": 8,
+      "image_width": 1536,
+      "image_height": 1024,
+      "h3": "minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+      "ram_gb": 96
+    }
+  },
+  "expressions": {
+    "neutra": "Relaxed open eyes, relaxed eyebrows, lips gently closed.",
+    "sonrisa": "Small warm smile, gently lifted lip corners, relaxed eyebrows; no enlarged eyes.",
+    "risa": "Natural laugh, cheeks lifted, eyes gently narrowing, mouth open naturally.",
+    "tristeza": "Inner eyebrows slightly raised and drawn together, lip corners lowered slightly.",
+    "preocupacion": "Inner eyebrows subtly raised, lips pressed lightly together; restrained worry.",
+    "enfado": "Eyebrows slightly lowered and drawn together, firm lips, controlled anger.",
+    "sorpresa": "Eyebrows raised, eyes slightly widened, lips parted; preserve eye shape.",
+    "verguenza": "Very subtle blush, shy small smile, restrained expression.",
+    "ojos_cerrados": "Eyes gently closed, relaxed mouth and face.",
+    "habla_A": "Jaw slightly lowered and mouth naturally open for an A vowel.",
+    "habla_O": "Lips gently rounded for an O vowel, no exaggerated pout.",
+    "habla_M": "Lips gently pressed together for an M sound, relaxed cheeks."
+  },
+  "sources": [
+    [
+      "Mickmumpitz",
+      "https://mickmumpitz.ai/posts/make-your-own-ai-173637693",
+      "Suite modular, referencias, escenarios, voz, turnaround y planos."
+    ],
+    [
+      "Kazi Ahmed",
+      "https://www.kaziahmed.net/kazitorials/continuous-anime-shot",
+      "Referencias separadas para cara, cuerpo y localizacion; composicion por planos. No se usa su checkpoint privado."
+    ],
+    [
+      "Alissonerdx",
+      "https://huggingface.co/Alissonerdx/CharacterSheet",
+      "Modulo alternativo QuadView con su LoRA publicada para Klein 9B."
+    ],
+    [
+      "Alan Kent",
+      "https://ordinaryanimator.com/blog/anime-expression-keywords",
+      "Expresiones sutiles descritas mediante cejas, ojos y boca; editar siempre desde la referencia aprobada."
+    ],
+    [
+      "Ok Todd AI",
+      "https://www.youtube.com/watch?v=CBfT0Sg8DIE",
+      "Ficha de localizaciones y orbitas de interiores/exteriores."
+    ],
+    [
+      "Pete Woodbridge",
+      "https://petewoodbridge.com/experiments/comfyui-camera-control/",
+      "Cobertura de camara desde una referencia con Qwen y LoRA de angulos."
+    ],
+    [
+      "ComfyUI - Blender",
+      "https://www.linkedin.com/posts/comfyui_one-useful-way-to-approach-complex-ai-video-activity-7511447425564299265-AmC0",
+      "Blockout para composicion, camara y movimiento."
+    ],
+    [
+      "ComfyUI - fotogramas clave",
+      "https://www.youtube.com/watch?v=hdXwl2CQVDw",
+      "Dirigir la accion mediante fotogramas inicial y final."
+    ]
+  ],
+  "stages": [
+    {
+      "profile": "nube24",
+      "id": "01_ficha",
+      "title": "Ficha H3 · cara y cuerpo aprobados",
+      "api": "workflows/nube24/01_ficha.api.json",
+      "workflow": "workflows/nube24/01_ficha.json",
+      "note": "Comparar todos los rostros con el retrato aprobado antes de aceptar. Referencias: Mickmumpitz, Kazi, Alissonerdx.",
+      "inputs": [
+        "anime_studio/cuerpo_aprobado.png",
+        "anime_studio/rostro_aprobado.png"
+      ]
+    },
+    {
+      "profile": "nube24",
+      "id": "01B_quadview",
+      "title": "Ficha alternativa · Alisson / Klein 9B",
+      "api": "workflows/nube24/01B_quadview.api.json",
+      "workflow": "workflows/nube24/01B_quadview.json",
+      "note": "LoRA QuadView publicada; requiere FLUX Klein 9B. Variante independiente de la ficha H3.",
+      "inputs": [
+        "anime_studio/rostro_aprobado.png"
+      ]
+    },
+    {
+      "profile": "nube24",
+      "id": "02_expresion",
+      "title": "Expresiones · Qwen 2511",
+      "api": "workflows/nube24/02_expresion.api.json",
+      "workflow": "workflows/nube24/02_expresion.json",
+      "note": "Cambiar la expresion en el prompt o usar studio.py expresiones. Cada variante parte de rostro_aprobado.png; no encadenar ediciones. Alan Kent.",
+      "inputs": [
+        "anime_studio/rostro_aprobado.png"
+      ]
+    },
+    {
+      "profile": "nube24",
+      "id": "03_interior",
+      "title": "Localizacion · interior",
+      "api": "workflows/nube24/03_interior.api.json",
+      "workflow": "workflows/nube24/03_interior.json",
+      "note": "Definir distribucion y orientacion. Guardar y aprobar como escenario_aprobado.png antes de componer. Mickmumpitz / Ok Todd.",
+      "inputs": [
+        "anime_studio/rostro_aprobado.png"
+      ]
+    },
+    {
+      "profile": "nube24",
+      "id": "03_exterior",
+      "title": "Localizacion · exterior",
+      "api": "workflows/nube24/03_exterior.api.json",
+      "workflow": "workflows/nube24/03_exterior.json",
+      "note": "Crear el decorado vacio. Aprobar la referencia antes de pedir otras camaras.",
+      "inputs": [
+        "anime_studio/rostro_aprobado.png"
+      ]
+    },
+    {
+      "profile": "nube24",
+      "id": "04_camara",
+      "title": "Camara · mismo escenario",
+      "api": "workflows/nube24/04_camara.api.json",
+      "workflow": "workflows/nube24/04_camara.json",
+      "note": "LoRA Multiple Angles. Cambiar solo el angulo. Los puntos ocultos son inferidos, no geometria 3D garantizada. Pete Woodbridge / Ok Todd.",
+      "inputs": [
+        "anime_studio/escenario_aprobado.png"
+      ]
+    },
+    {
+      "profile": "nube24",
+      "id": "05_composicion",
+      "title": "Composicion · personaje + decorado",
+      "api": "workflows/nube24/05_composicion.api.json",
+      "workflow": "workflows/nube24/05_composicion.json",
+      "note": "Separar identidad, cuerpo y localizacion. Revisar rostro, escala y continuidad. Kazi Ahmed.",
+      "inputs": [
+        "anime_studio/cuerpo_aprobado.png",
+        "anime_studio/escenario_aprobado.png",
+        "anime_studio/rostro_aprobado.png"
+      ]
+    },
+    {
+      "profile": "nube24",
+      "id": "05B_fotograma",
+      "title": "Fotograma clave · pose dirigida",
+      "api": "workflows/nube24/05B_fotograma.api.json",
+      "workflow": "workflows/nube24/05B_fotograma.json",
+      "note": "Usar el blockout para dirigir la pose. Aprobar la composicion como inicio y este resultado como final antes de 09_fotogramas.",
+      "inputs": [
+        "anime_studio/composicion_aprobada.png",
+        "anime_studio/pose_referencia.png",
+        "anime_studio/rostro_aprobado.png"
+      ]
+    },
+    {
+      "profile": "nube24",
+      "id": "06_video_referencias",
+      "title": "Animacion · H3 con referencias",
+      "api": "workflows/nube24/06_video_referencias.api.json",
+      "workflow": "workflows/nube24/06_video_referencias.json",
+      "note": "Actuacion generada desde referencias. Sustituir la accion por el plano del guion. 24 GB: borrador; 48 GB: perfil de mayor resolucion.",
+      "inputs": [
+        "anime_studio/cuerpo_aprobado.png",
+        "anime_studio/escenario_aprobado.png",
+        "anime_studio/rostro_aprobado.png"
+      ]
+    },
+    {
+      "profile": "nube24",
+      "id": "07_actuacion_h3",
+      "title": "Actuacion · video real a anime",
+      "api": "workflows/nube24/07_actuacion_h3.api.json",
+      "workflow": "workflows/nube24/07_actuacion_h3.json",
+      "note": "Video de entrada preparado a 24 fps. Seguir la actuacion no garantiza sincronizacion exacta; comprobar boca y giros.",
+      "inputs": [
+        "anime_studio/actuacion_24fps.mp4",
+        "anime_studio/cuerpo_aprobado.png",
+        "anime_studio/rostro_aprobado.png"
+      ]
+    },
+    {
+      "profile": "nube24",
+      "id": "08_blockout",
+      "title": "Blockout · Blender a anime",
+      "api": "workflows/nube24/08_blockout.api.json",
+      "workflow": "workflows/nube24/08_blockout.json",
+      "note": "Usar blockout.mp4 como guia estructural. Modelo Union ControlNet H3. ComfyUI / Mickmumpitz.",
+      "inputs": [
+        "anime_studio/blockout.mp4",
+        "anime_studio/cuerpo_aprobado.png",
+        "anime_studio/escenario_aprobado.png",
+        "anime_studio/rostro_aprobado.png"
+      ]
+    },
+    {
+      "profile": "nube24",
+      "id": "09_fotogramas",
+      "title": "Animacion · poses inicial y final",
+      "api": "workflows/nube24/09_fotogramas.api.json",
+      "workflow": "workflows/nube24/09_fotogramas.json",
+      "note": "Aprobar ambos fotogramas antes de interpolar. MiniMax H3 AddGuide fija los extremos; los fotogramas intermedios se generan. ComfyUI keyframes.",
+      "inputs": [
+        "anime_studio/fotograma_final.png",
+        "anime_studio/fotograma_inicial.png",
+        "anime_studio/rostro_aprobado.png"
+      ]
+    },
+    {
+      "profile": "nube24",
+      "id": "10_orbita",
+      "title": "Ficha de localizacion · orbita",
+      "api": "workflows/nube24/10_orbita.api.json",
+      "workflow": "workflows/nube24/10_orbita.json",
+      "note": "Inspeccionar la orbita y extraer vistas. Los detalles nuevos deben revisarse. Ok Todd / Mickmumpitz.",
+      "inputs": [
+        "anime_studio/escenario_aprobado.png"
+      ]
+    },
+    {
+      "profile": "nube24",
+      "id": "07B_actuacion_wan",
+      "title": "Actuacion · Wan Animate 2",
+      "api": "workflows/nube24/07B_actuacion_wan.api.json",
+      "workflow": "workflows/nube24/07B_actuacion_wan.json",
+      "note": "Rama probada localmente a 384x384/17 fotogramas. Las resoluciones de nube requieren comprobacion en esa GPU.",
+      "inputs": [
+        "anime_studio/actuacion_16fps.mp4",
+        "anime_studio/rostro_aprobado.png"
+      ]
+    },
+    {
+      "profile": "nube24",
+      "id": "11_upscale",
+      "title": "Acabado · upscale x2",
+      "api": "workflows/nube24/11_upscale.api.json",
+      "workflow": "workflows/nube24/11_upscale.json",
+      "note": "Conserva fps y audio originales. Revisar el grano, el trazo y la estabilidad temporal; no interpolar automaticamente a 60 fps.",
+      "inputs": [
+        "anime_studio/plano_aprobado.mp4"
+      ]
+    },
+    {
+      "profile": "nube48",
+      "id": "01_ficha",
+      "title": "Ficha H3 · cara y cuerpo aprobados",
+      "api": "workflows/nube48/01_ficha.api.json",
+      "workflow": "workflows/nube48/01_ficha.json",
+      "note": "Comparar todos los rostros con el retrato aprobado antes de aceptar. Referencias: Mickmumpitz, Kazi, Alissonerdx.",
+      "inputs": [
+        "anime_studio/cuerpo_aprobado.png",
+        "anime_studio/rostro_aprobado.png"
+      ]
+    },
+    {
+      "profile": "nube48",
+      "id": "01B_quadview",
+      "title": "Ficha alternativa · Alisson / Klein 9B",
+      "api": "workflows/nube48/01B_quadview.api.json",
+      "workflow": "workflows/nube48/01B_quadview.json",
+      "note": "LoRA QuadView publicada; requiere FLUX Klein 9B. Variante independiente de la ficha H3.",
+      "inputs": [
+        "anime_studio/rostro_aprobado.png"
+      ]
+    },
+    {
+      "profile": "nube48",
+      "id": "02_expresion",
+      "title": "Expresiones · Qwen 2511",
+      "api": "workflows/nube48/02_expresion.api.json",
+      "workflow": "workflows/nube48/02_expresion.json",
+      "note": "Cambiar la expresion en el prompt o usar studio.py expresiones. Cada variante parte de rostro_aprobado.png; no encadenar ediciones. Alan Kent.",
+      "inputs": [
+        "anime_studio/rostro_aprobado.png"
+      ]
+    },
+    {
+      "profile": "nube48",
+      "id": "03_interior",
+      "title": "Localizacion · interior",
+      "api": "workflows/nube48/03_interior.api.json",
+      "workflow": "workflows/nube48/03_interior.json",
+      "note": "Definir distribucion y orientacion. Guardar y aprobar como escenario_aprobado.png antes de componer. Mickmumpitz / Ok Todd.",
+      "inputs": [
+        "anime_studio/rostro_aprobado.png"
+      ]
+    },
+    {
+      "profile": "nube48",
+      "id": "03_exterior",
+      "title": "Localizacion · exterior",
+      "api": "workflows/nube48/03_exterior.api.json",
+      "workflow": "workflows/nube48/03_exterior.json",
+      "note": "Crear el decorado vacio. Aprobar la referencia antes de pedir otras camaras.",
+      "inputs": [
+        "anime_studio/rostro_aprobado.png"
+      ]
+    },
+    {
+      "profile": "nube48",
+      "id": "04_camara",
+      "title": "Camara · mismo escenario",
+      "api": "workflows/nube48/04_camara.api.json",
+      "workflow": "workflows/nube48/04_camara.json",
+      "note": "LoRA Multiple Angles. Cambiar solo el angulo. Los puntos ocultos son inferidos, no geometria 3D garantizada. Pete Woodbridge / Ok Todd.",
+      "inputs": [
+        "anime_studio/escenario_aprobado.png"
+      ]
+    },
+    {
+      "profile": "nube48",
+      "id": "05_composicion",
+      "title": "Composicion · personaje + decorado",
+      "api": "workflows/nube48/05_composicion.api.json",
+      "workflow": "workflows/nube48/05_composicion.json",
+      "note": "Separar identidad, cuerpo y localizacion. Revisar rostro, escala y continuidad. Kazi Ahmed.",
+      "inputs": [
+        "anime_studio/cuerpo_aprobado.png",
+        "anime_studio/escenario_aprobado.png",
+        "anime_studio/rostro_aprobado.png"
+      ]
+    },
+    {
+      "profile": "nube48",
+      "id": "05B_fotograma",
+      "title": "Fotograma clave · pose dirigida",
+      "api": "workflows/nube48/05B_fotograma.api.json",
+      "workflow": "workflows/nube48/05B_fotograma.json",
+      "note": "Usar el blockout para dirigir la pose. Aprobar la composicion como inicio y este resultado como final antes de 09_fotogramas.",
+      "inputs": [
+        "anime_studio/composicion_aprobada.png",
+        "anime_studio/pose_referencia.png",
+        "anime_studio/rostro_aprobado.png"
+      ]
+    },
+    {
+      "profile": "nube48",
+      "id": "06_video_referencias",
+      "title": "Animacion · H3 con referencias",
+      "api": "workflows/nube48/06_video_referencias.api.json",
+      "workflow": "workflows/nube48/06_video_referencias.json",
+      "note": "Actuacion generada desde referencias. Sustituir la accion por el plano del guion. 24 GB: borrador; 48 GB: perfil de mayor resolucion.",
+      "inputs": [
+        "anime_studio/cuerpo_aprobado.png",
+        "anime_studio/escenario_aprobado.png",
+        "anime_studio/rostro_aprobado.png"
+      ]
+    },
+    {
+      "profile": "nube48",
+      "id": "07_actuacion_h3",
+      "title": "Actuacion · video real a anime",
+      "api": "workflows/nube48/07_actuacion_h3.api.json",
+      "workflow": "workflows/nube48/07_actuacion_h3.json",
+      "note": "Video de entrada preparado a 24 fps. Seguir la actuacion no garantiza sincronizacion exacta; comprobar boca y giros.",
+      "inputs": [
+        "anime_studio/actuacion_24fps.mp4",
+        "anime_studio/cuerpo_aprobado.png",
+        "anime_studio/rostro_aprobado.png"
+      ]
+    },
+    {
+      "profile": "nube48",
+      "id": "08_blockout",
+      "title": "Blockout · Blender a anime",
+      "api": "workflows/nube48/08_blockout.api.json",
+      "workflow": "workflows/nube48/08_blockout.json",
+      "note": "Usar blockout.mp4 como guia estructural. Modelo Union ControlNet H3. ComfyUI / Mickmumpitz.",
+      "inputs": [
+        "anime_studio/blockout.mp4",
+        "anime_studio/cuerpo_aprobado.png",
+        "anime_studio/escenario_aprobado.png",
+        "anime_studio/rostro_aprobado.png"
+      ]
+    },
+    {
+      "profile": "nube48",
+      "id": "09_fotogramas",
+      "title": "Animacion · poses inicial y final",
+      "api": "workflows/nube48/09_fotogramas.api.json",
+      "workflow": "workflows/nube48/09_fotogramas.json",
+      "note": "Aprobar ambos fotogramas antes de interpolar. MiniMax H3 AddGuide fija los extremos; los fotogramas intermedios se generan. ComfyUI keyframes.",
+      "inputs": [
+        "anime_studio/fotograma_final.png",
+        "anime_studio/fotograma_inicial.png",
+        "anime_studio/rostro_aprobado.png"
+      ]
+    },
+    {
+      "profile": "nube48",
+      "id": "10_orbita",
+      "title": "Ficha de localizacion · orbita",
+      "api": "workflows/nube48/10_orbita.api.json",
+      "workflow": "workflows/nube48/10_orbita.json",
+      "note": "Inspeccionar la orbita y extraer vistas. Los detalles nuevos deben revisarse. Ok Todd / Mickmumpitz.",
+      "inputs": [
+        "anime_studio/escenario_aprobado.png"
+      ]
+    },
+    {
+      "profile": "nube48",
+      "id": "07B_actuacion_wan",
+      "title": "Actuacion · Wan Animate 2",
+      "api": "workflows/nube48/07B_actuacion_wan.api.json",
+      "workflow": "workflows/nube48/07B_actuacion_wan.json",
+      "note": "Rama probada localmente a 384x384/17 fotogramas. Las resoluciones de nube requieren comprobacion en esa GPU.",
+      "inputs": [
+        "anime_studio/actuacion_16fps.mp4",
+        "anime_studio/rostro_aprobado.png"
+      ]
+    },
+    {
+      "profile": "nube48",
+      "id": "11_upscale",
+      "title": "Acabado · upscale x2",
+      "api": "workflows/nube48/11_upscale.api.json",
+      "workflow": "workflows/nube48/11_upscale.json",
+      "note": "Conserva fps y audio originales. Revisar el grano, el trazo y la estabilidad temporal; no interpolar automaticamente a 60 fps.",
+      "inputs": [
+        "anime_studio/plano_aprobado.mp4"
+      ]
+    }
+  ]
+}
