@@ -1,5 +1,5 @@
 FROM pytorch/pytorch:2.10.0-cuda13.0-cudnn9-runtime@sha256:1f57418aedd9a4d0d3a59646619e1d4f82cacc33817247cead4f749e1f452d4b
-ENV DEBIAN_FRONTEND=noninteractive PYTHONUNBUFFERED=1 STUDIO_PROFILE=nube48 COMFY_ROOT=/opt/ComfyUI STUDIO_CACHE=/runpod-volume/anime-studio
+ENV DEBIAN_FRONTEND=noninteractive PYTHONUNBUFFERED=1 STUDIO_PROFILE=nube48 STUDIO_STORAGE=global COMFY_ROOT=/opt/ComfyUI STUDIO_CACHE=/runpod-volume/anime-studio
 RUN apt-get update && apt-get install -y --no-install-recommends git ffmpeg libgl1 libglib2.0-0 && rm -rf /var/lib/apt/lists/*
 WORKDIR /opt/anime-studio
 COPY cloud/setup.py cloud/setup.py

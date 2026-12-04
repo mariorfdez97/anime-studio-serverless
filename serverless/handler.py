@@ -72,7 +72,7 @@ class Engine:
             studio.download(cache,','.join(sorted(missing)),profile);self.packs.update(missing)
         if self.process is None or self.process.poll() is not None:
             comfy=Path(os.environ.get('COMFY_ROOT','/opt/ComfyUI'))
-            config=cache/'model-paths.yaml';cache.mkdir(parents=True,exist_ok=True)
+            config=Path(tempfile.gettempdir())/'anime-model-paths.yaml';cache.mkdir(parents=True,exist_ok=True)
             folders=sorted({r['folder'] for r in catalog})
             # JSON is a valid YAML document. Avoid shell/YAML interpolation.
             config.write_text(json.dumps({'anime_studio':{'base_path':str(cache/'models'),'is_default':True,**{f:f for f in folders}}}),encoding='utf-8')
@@ -121,7 +121,7 @@ def process_job(job,engine=None):
         else:
             # Preserve a paid result instead of losing it when the inline response is too large.
             dest=Path(os.environ.get('STUDIO_CACHE','/runpod-volume/anime-studio'))/'resultados'/uuid.uuid4().hex;dest.mkdir(parents=True)
-            for p in files:shutil.copy2(p,dest/p.name)
+            for p in files:shutil.copyfile(p,dest/p.name)
             return {'error':'Resultado mayor de 4 MB: configura S3_BUCKET para entrega por URL. Se conserva en '+str(dest)}
         return {'stage':stage,'profile':profile,'artifacts':artifacts}
 

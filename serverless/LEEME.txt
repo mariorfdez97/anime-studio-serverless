@@ -36,12 +36,18 @@ DESPLIEGUE DESDE EL NAVEGADOR DE LA CUENTA CON CRÉDITOS
 4. Para esta primera prueba usar perfil nube48 y GPU de 48 GB compatible con
    CUDA 13; excluir hosts con CUDA más antigua. No usar la plantilla Wan del Hub.
 5. Disco del contenedor: orientación 40 GB. Los pesos van en volumen aparte.
-6. Volumen persistente montado en /runpod-volume, en el mismo centro que la GPU.
+6. Para la prueba con presupuesto reducido, adjuntar un GLOBAL VOLUME.
+   Se monta en /runpod-volume y no requiere fijar un centro de datos.
+   STUDIO_STORAGE=global ya está en el Dockerfile: descargador sin renombrados
+   atómicos y marcadores de descarga completa, un solo worker escritor.
    H3 necesita 52,5 GB de archivos del catálogo. La selección principal
    H3+Qwen+Wan+acabado suma 96,8 GB; el catálogo completo, 132,0 GB.
-   Un volumen de 150–200 GB deja margen. La capacidad libre real manda.
-   El almacenamiento es un gasto persistente aunque Active workers sea cero:
-   revisar y aceptar la tarifa que muestre TU cuenta antes de crearlo.
+   Primera prueba: SOLO H3. Los primeros 100 GB globales POR CUENTA no tienen
+   coste de almacenamiento. Lecturas/escrituras sí se facturan desde el inicio:
+   clase A $0.005/1000; clase B $0.0005/1000, según la documentación consultada.
+   No equivale a todo gratis ni a coste final garantizado. Revisar Billing.
+   Alternativa Network Volume: región compartida con GPU, coste por capacidad,
+   STUDIO_STORAGE=network para usar descargas reanudables y verificación completa.
 7. Variables: STUDIO_PROFILE=nube48. Las otras rutas ya están en Dockerfile.
    FlashBoot activado; Execution timeout=1800 s; Init timeout orientativo=900 s.
    No añadir workers activos. Revisar la tarifa de la GPU elegida en la consola.
@@ -99,3 +105,5 @@ imagen/plano por petición. ComfyUI escucha solo en localhost dentro del worker.
 Documentación oficial:
 https://docs.runpod.io/serverless/workers/github-integration
 https://docs.runpod.io/serverless/endpoints/send-requests
+https://docs.runpod.io/storage/globalvolume/overview
+https://docs.runpod.io/storage/globalvolume/globalvolume-serverless

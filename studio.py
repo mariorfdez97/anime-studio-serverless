@@ -180,6 +180,9 @@ def download(comfy,packs,profile):
     for row in chosen:
         if row['status']!='resolved': raise ValueError('Unresolved model '+row['filename'])
         path=Path(comfy)/'models'/row['folder']/row['filename'];path.parent.mkdir(parents=True,exist_ok=True)
+        if os.environ.get('STUDIO_STORAGE')=='global':
+            download_global(row,path,requests)
+            continue
         if path.exists() and path.stat().st_size==row.get('size') and (not row.get('sha256') or sha(path)==row['sha256']):
             print('Already verified:',path.name,flush=True);continue
         part=path.with_suffix(path.suffix+'.part');offset=part.stat().st_size if part.exists() else 0
@@ -193,6 +196,31 @@ def download(comfy,packs,profile):
         if row.get('size') and part.stat().st_size!=row['size']: raise RuntimeError('Incomplete model '+path.name)
         if row.get('sha256') and sha(part)!=row['sha256']: raise RuntimeError('SHA256 mismatch '+path.name)
         os.replace(part,path);print('Downloaded:',path.name,flush=True)
+
+
+def download_global(row,path,requests):
+    # Object-backed storage has no atomic rename/locks. One worker writes a
+    # complete file, hashes the incoming stream, then writes a completion marker.
+    marker=path.with_name(path.name+'.studio-complete.json')
+    expected={'size':row.get('size'),'sha256':row.get('sha256'),'url':row['url']}
+    try:
+        if path.is_file() and read(marker)==expected and path.stat().st_size==row.get('size'):
+            print('Verified cache marker:',path.name,flush=True);return
+    except (OSError,ValueError):pass
+    marker.unlink(missing_ok=True)
+    headers={}
+    if token:=os.environ.get('HF_TOKEN'):headers['Authorization']='Bearer '+token
+    digest=hashlib.sha256();size=0
+    with requests.get(row['url'],headers=headers,stream=True,timeout=(30,180)) as response:
+        if response.status_code in (401,403):raise RuntimeError('Model access denied: '+row['repo'])
+        response.raise_for_status()
+        with path.open('wb') as output:
+            for chunk in response.iter_content(8*1024*1024):
+                output.write(chunk);digest.update(chunk);size+=len(chunk)
+    if row.get('size') and size!=row['size']:raise RuntimeError('Incomplete model '+path.name)
+    if row.get('sha256') and digest.hexdigest()!=row['sha256']:raise RuntimeError('SHA256 mismatch '+path.name)
+    # Written only after the data file is closed. No rename, hard links or chmod.
+    write(marker,expected);print('Downloaded to Global Volume:',path.name,flush=True)
 
 def prepare_video(path,ffmpeg):
     for fps in (16,24):
