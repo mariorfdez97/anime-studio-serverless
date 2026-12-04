@@ -2,4 +2,4 @@
 __pycache__/
 *.pyc
 assets/
-prueba-h3.json
+prueba-*.json

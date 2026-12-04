@@ -49,7 +49,8 @@ DESPLIEGUE DESDE EL NAVEGADOR DE LA CUENTA CON CRÉDITOS
    Alternativa Network Volume: región compartida con GPU, coste por capacidad,
    STUDIO_STORAGE=network para usar descargas reanudables y verificación completa.
 7. Variables: STUDIO_PROFILE=nube48. Las otras rutas ya están en Dockerfile.
-   FlashBoot activado; Execution timeout=1800 s; Init timeout orientativo=900 s.
+   FlashBoot activado; Execution timeout=1200 s; Init timeout orientativo=900 s.
+   Idle timeout=60 s. Max workers=1, Active workers=0.
    No añadir workers activos. Revisar la tarifa de la GPU elegida en la consola.
 
 No se ha elegido una GPU disponible ni una tarifa desde la cuenta con créditos:
@@ -68,10 +69,17 @@ El SDK procesa una sola petición simultánea por worker.
 Si una rama FLUX exige aceptar términos de Hugging Face, hacerlo tú y configurar
 HF_TOKEN en los secretos/entorno del worker. No incluirlo en código ni chat.
 
-PRIMERA PRUEBA PROPIA
-Usar 07_actuacion_h3: retrato aprobado + cuerpo aprobado + vídeo hablando previo.
-Eso prueba H3 y nuestras referencias, sin generar otro personaje ni decorado.
-Comparar después 07B_actuacion_wan. No entrenar una LoRA antes de esta comparación.
+PRIMERAS DOS PRUEBAS PROPIAS, PRESUPUESTO LIMITADO
+Primero prueba-wan.json: Wan Animate 2, 384x384, 17 frames a 16 fps (~1 s),
+retrato aprobado + vídeo hablando previo. Después revisar resultado y Billing.
+Si ha funcionado y el gasto sigue dentro del presupuesto, enviar prueba-h3.json:
+H3, 512x320, 39 frames a 24 fps (~1,6 s), retrato + cuerpo + vídeo hablando.
+Son comprobaciones técnicas; sus resoluciones/duraciones distintas NO permiten
+una comparación definitiva de calidad. No entrenar una LoRA todavía.
+Cada JSON limita ejecución a 1200 s y vida total de la petición a 1800 s.
+Estos límites no son un tope monetario de cuenta ni eliminan gastos de caché,
+operaciones, carga anterior a ejecución o reintentos de la plataforma.
+No enviar ambos a la vez ni reenviar un fallo: revisar antes el mismo ID y gasto.
 
 El asistente local acepta ahora como servidor:
   https://api.runpod.ai/v2/ID_DE_TU_ENDPOINT
@@ -82,7 +90,7 @@ sin crear una clave: preparar-prueba.py genera el JSON con las referencias.
 
   python serverless/preparar-prueba.py
 
-Produce serverless/prueba-h3.json (privado; no subir al repositorio).
+Produce serverless/prueba-wan.json y prueba-h3.json (privados; no subir al repo).
 Copiar su contenido al cuadro JSON de la pestaña Requests / prueba del endpoint
 y enviar UN trabajo. No repetir si está en cola o inicializando: comprobar el
 mismo ID. La respuesta pequeña contiene el vídeo en base64; con el cliente se
