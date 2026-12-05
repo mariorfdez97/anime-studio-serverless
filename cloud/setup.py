@@ -16,7 +16,7 @@ def clone(url,target,commit):
     run('git','-C',target,'checkout','--detach',commit)
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--comfy',required=True);a=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--comfy',required=True);p.add_argument('--images-only',action='store_true');a=p.parse_args()
     target=Path(a.comfy).resolve()
     import torch
     if torch.version.cuda is None or tuple(map(int,torch.version.cuda.split('.')[:2]))<(13,0):
@@ -31,6 +31,9 @@ def main():
         except importlib.metadata.PackageNotFoundError: pass
     constraint.write_text('\n'.join(versions),encoding='utf-8')
     run(sys.executable,'-m','pip','install','-r',target/'requirements.txt','-c',constraint)
+    if a.images_only:
+        print('Pinned ComfyUI installed for Klein / Qwen. No video nodes or model weights downloaded.')
+        return
     gguf=target/'custom_nodes/ComfyUI-GGUF'
     clone('https://github.com/city96/ComfyUI-GGUF.git',gguf,GGUF)
     run(sys.executable,'-m','pip','install','-r',gguf/'requirements.txt','requests')

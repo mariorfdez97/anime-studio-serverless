@@ -1,117 +1,126 @@
-NUESTRO ENDPOINT SERVERLESS — H3 principal, Wan como alternativa
-=============================================================
+PRUEBAS DE PERSONAJES — COMFYUI / CACHED MODELS / 48 GB
+====================================================
 
-Esto NO es la plantilla Wan2.2 del Hub. Es un worker propio de la suite:
-  PC: referencias + plano + workflow elegido
-    → RunPod Serverless: ComfyUI privado + modelos del catálogo
-    → archivo de imagen/vídeo de vuelta al PC
+Sustituye la configuración anterior con volumen. No crear ni adjuntar Network
+Volume o Global Volume. Caché gestionada != volumen de tu cuenta. El modelo
+no permanece necesariamente en VRAM después de apagarse un worker.
 
-ESTADO
-El handler, cliente y los 15 módulos por perfil están adaptados y probados
-con ejecución simulada. Aún no se ha construido la imagen ni ejecutado un
-render en GPU de nube. Este PC no tiene Docker. No hay un endpoint creado.
-La construcción puede hacerse en RunPod desde GitHub, sin instalar Docker aquí.
+ARQUITECTURA
+Un repositorio cached por endpoint es el límite actual de RunPod:
 
-QUÉ CAMBIA DE MODELO
-H3: fichas, decorados y las ramas de animación H3.
-Qwen: expresiones, cámaras, composición y poses.
-FLUX Klein 9B: alternativa QuadView.
-Wan Animate 2: transferencia de actuación para comparar con H3.
-RealESRGAN: acabado x2.
-Cada petición escoge un workflow. No se cargan todos simultáneamente.
-No se sustituyen nombres de modelos incompatibles dentro del mismo grafo.
-La LoRA de personaje sigue sin entrenarse.
+KLEIN: /Dockerfile.klein (también es el Dockerfile por defecto)
+  Caché: black-forest-labs/FLUX.2-klein-9b-fp8, principal 9,43 GB.
+  Docker: codificador Qwen3 FP8 + VAE FLUX2 + LoRA QuadView, 9,33 GB.
+  Ficha: rostro, frente, perfil y espalda. 1024x768, 8 pasos, CFG 1, Euler/simple.
 
-FUENTE PARA SUBIR A TU GITHUB
-El ZIP Anime-Studio-Serverless-Fuente.zip contiene SOLO código, manifiestos,
-catálogo y dependencias del worker. No incluye tus imágenes ni vídeos.
-Descomprimir y subir su contenido a un repositorio propio (mejor privado).
-En ese repositorio Dockerfile queda en la RAÍZ.
-La suite completa sigue en Anime-Studio-Nube-24-48GB.zip para usarla en el PC.
+QWEN: /Dockerfile.qwen
+  Caché: drbaph/Qwen-Image-Edit-2511-FP8, principal 20,43 GB.
+  Docker: codificador Qwen2.5 VL FP8 + VAE, 9,64 GB.
+  Expresión: 768x768, 28 pasos, CFG 3, Euler/simple.
+  Cambio explícito: FP8 e4m3fn en vez del INT8 convrot anterior. Sigue siendo
+  Qwen Image Edit 2511; sin LoRA aceleradora. Se evita descargar el repositorio
+  Comfy-Org/Qwen-Image-Edit entero (~288 GB de variantes).
 
-DESPLIEGUE DESDE EL NAVEGADOR DE LA CUENTA CON CRÉDITOS
-1. Serverless → New Endpoint → GitHub Repo / Deploy from GitHub.
-2. Conectar GitHub y seleccionar TU repositorio, rama y Dockerfile de raíz.
-3. Endpoint de tipo Queue, un GPU por worker, Active workers=0, Max workers=1.
-4. Para esta primera prueba usar perfil nube48 y GPU de 48 GB compatible con
-   CUDA 13; excluir hosts con CUDA más antigua. No usar la plantilla Wan del Hub.
-5. Disco del contenedor: orientación 40 GB. Los pesos van en volumen aparte.
-6. Para la prueba con presupuesto reducido, adjuntar un GLOBAL VOLUME.
-   Se monta en /runpod-volume y no requiere fijar un centro de datos.
-   STUDIO_STORAGE=global ya está en el Dockerfile: descargador sin renombrados
-   atómicos y marcadores de descarga completa, un solo worker escritor.
-   H3 necesita 52,5 GB de archivos del catálogo. La selección principal
-   H3+Qwen+Wan+acabado suma 96,8 GB; el catálogo completo, 132,0 GB.
-   Primera prueba: SOLO H3. Los primeros 100 GB globales POR CUENTA no tienen
-   coste de almacenamiento. Lecturas/escrituras sí se facturan desde el inicio:
-   clase A $0.005/1000; clase B $0.0005/1000, según la documentación consultada.
-   No equivale a todo gratis ni a coste final garantizado. Revisar Billing.
-   Alternativa Network Volume: región compartida con GPU, coste por capacidad,
-   STUDIO_STORAGE=network para usar descargas reanudables y verificación completa.
-7. Variables: STUDIO_PROFILE=nube48. Las otras rutas ya están en Dockerfile.
-   FlashBoot activado; Execution timeout=1200 s; Init timeout orientativo=900 s.
-   Idle timeout=60 s. Max workers=1, Active workers=0.
-   No añadir workers activos. Revisar la tarifa de la GPU elegida en la consola.
+Auxiliares: se descargan en el build, sin GPU de inferencia, con revisión y
+SHA256 verificados. El contenedor pesa más; primer pull puede tardar.
+Runtime: offline, enlaces en /tmp, montaje de caché solo lectura. Si falta un
+archivo no se descarga por su cuenta. Ver serverless/character-models.json.
 
-No se ha elegido una GPU disponible ni una tarifa desde la cuenta con créditos:
-la sesión MCP conectada es otra cuenta. Confirmar hardware, región y precio en
-la sesión de navegador correcta antes de lanzar recursos.
+0. ACCESO Y PRESUPUESTO
+Saldo leído el 5/12/2026 en la integración RunPod de la app: 10, PREPAID.
+La conexión MCP independiente corresponde a otra cuenta: no usarla para crear.
+Comprobar recarga automática desactivada. No enviar lotes ni dejar reinicios
+fallidos funcionando. Probar un endpoint cada vez.
 
-PESOS Y ARRANQUE
-Los modelos se descargan del catálogo verificado al volumen cuando un módulo
-los necesita por primera vez. Las descargas comprueban tamaño y SHA256.
-La primera petición puede tardar varios minutos y ese arranque consume créditos.
-Los siguientes workers reutilizan los archivos; todavía tienen que cargarlos.
-No prometemos que 24 GB sirvan para todos los módulos ni tiempos sin medir.
-Para un endpoint nube24 cambiar STUDIO_PROFILE y el cliente a nube24; es otra
-configuración de despliegue. H3 W4A8 se elige con el catálogo del perfil.
-El SDK procesa una sola petición simultánea por worker.
-Si una rama FLUX exige aceptar términos de Hugging Face, hacerlo tú y configurar
-HF_TOKEN en los secretos/entorno del worker. No incluirlo en código ni chat.
+1. AUTORIZAR KLEIN EN HUGGING FACE
+https://huggingface.co/black-forest-labs/FLUX.2-klein-9b-fp8
+Aceptar personalmente condiciones para habilitar acceso. Crear token READ
+con acceso al repositorio gated y guardarlo SOLO en el campo HF de RunPod.
+No pegarlo en chat, GitHub ni los JSON. No hace falta pagar HF para acceder a
+estos archivos si sus condiciones permiten tu uso. Respetar licencias.
 
-PRIMERAS DOS PRUEBAS PROPIAS, PRESUPUESTO LIMITADO
-Primero prueba-wan.json: Wan Animate 2, 384x384, 17 frames a 16 fps (~1 s),
-retrato aprobado + vídeo hablando previo. Después revisar resultado y Billing.
-Si ha funcionado y el gasto sigue dentro del presupuesto, enviar prueba-h3.json:
-H3, 512x320, 39 frames a 24 fps (~1,6 s), retrato + cuerpo + vídeo hablando.
-Son comprobaciones técnicas; sus resoluciones/duraciones distintas NO permiten
-una comparación definitiva de calidad. No entrenar una LoRA todavía.
-Cada JSON limita ejecución a 1200 s y vida total de la petición a 1800 s.
-Estos límites no son un tope monetario de cuenta ni eliminan gastos de caché,
-operaciones, carga anterior a ejecución o reintentos de la plataforma.
-No enviar ambos a la vez ni reenviar un fallo: revisar antes el mismo ID y gasto.
+2. ENDPOINT KLEIN DESDE GITHUB
+RunPod > Serverless > New Endpoint > GitHub Repository.
+Repo privado: mariorfdez97/anime-studio-serverless.
+Rama: codex/serverless-inicial. Dockerfile: /Dockerfile.klein. Contexto: raíz.
+Nombre: anime-klein-quadview-cache48. Tipo: Queue.
 
-El asistente local acepta ahora como servidor:
-  https://api.runpod.ai/v2/ID_DE_TU_ENDPOINT
-Para un endpoint Serverless usa RUNPOD_API_KEY en el entorno LOCAL de la cuenta
-que tiene los créditos. No se envía al contenedor ni se registra en estado.json.
-No pegar la clave en el chat. La consola permite también enviar un JSON de prueba
-sin crear una clave: preparar-prueba.py genera el JSON con las referencias.
+GPU: 48 GB, preferencia L40S (ADA_48_PRO), 1 GPU por worker.
+Tarifa consultada: 1,89 USD/h Serverless. Verificar en consola; no seleccionar
+un grupo más caro sin recalcular. CUDA >=13.0; disponible observado en 13.2.
+Sin región fijada: no hay volumen regional que lo requiera.
+Active/min workers: 0. Max workers: 1. GPU count: 1.
+Idle timeout: 60 s. FlashBoot: activado.
+Initialization timeout: 300 s. Execution timeout: 900 s.
+Container disk: 60 GB. Almacenamiento persistente: NINGUNO.
+Variables ya incluidas: STUDIO_PROFILE=nube48, STUDIO_STORAGE=cached,
+STUDIO_MODEL=klein. No poner STUDIO_STORAGE=global.
 
-  python serverless/preparar-prueba.py
+Campo Model / Cached model (no es MODEL_NAME de vLLM):
+https://huggingface.co/black-forest-labs/FLUX.2-klein-9b-fp8:4d7225e69b516f7dc74779d1f6602abbe6ab4647
+Introducir token HF cuando lo solicite. La revisión debe coincidir con el
+código. Si el formulario no permite revisión, no enviar la prueba hasta
+comprobar qué revisión resolvió RunPod. No usar Comfy-Org/flux2-dev aquí.
+La API MCP no expone model reference: configurarlo en consola es necesario.
+Una variable de entorno similar no configura la caché de la plataforma.
 
-Produce serverless/prueba-wan.json y prueba-h3.json (privados; no subir al repo).
-Copiar su contenido al cuadro JSON de la pestaña Requests / prueba del endpoint
-y enviar UN trabajo. No repetir si está en cola o inicializando: comprobar el
-mismo ID. La respuesta pequeña contiene el vídeo en base64; con el cliente se
-descarga automáticamente como MP4.
+Deploy. Esperar que termine el build. Si falla, revisar logs antes de enviar
+peticiones. Todavía no hemos construido estos contenedores en nube.
 
-SALIDAS GRANDES
-La primera prueba puede devolver hasta 4 MB de archivos mediante base64.
-Para planos mayores, configurar almacenamiento S3 y estas variables del worker:
-S3_BUCKET, S3_ENDPOINT_URL si no es AWS, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY,
-y AWS_DEFAULT_REGION si el proveedor lo requiere. No incluir claves en GitHub.
-Entonces devuelve enlaces firmados válidos una hora y el cliente los descarga.
-Si no hay S3 y el archivo supera el límite, se conserva en el volumen y devuelve
-la ruta de recuperación; no se pierde el render pagado ni se repite a escondidas.
+3. PREPARAR JSON PRIVADOS EN EL PC
+Desde la carpeta del repo, con Python:
+python serverless/prepare_characters.py --face RUTA_A_ROSTRO.png --output RUTA_PRIVADA
+Produce prueba-klein.json y prueba-qwen.json con la misma referencia aprobada.
+No envía trabajos ni consume créditos. No subir esos JSON a GitHub.
+Workflows sin referencia privada: examples/klein.api.json y examples/qwen.api.json.
+La ficha no garantiza identidad perfecta; revisar cara, pelo y consistencia.
 
-Los archivos de referencia y el workflow viajan en la petición, no se publican
-en el repositorio ni se incorporan a la imagen. Se aplican límites de prueba:
-8 MB de entrada, nodos del inventario de la suite, 40 pasos como máximo y una
-imagen/plano por petición. ComfyUI escucha solo en localhost dentro del worker.
+4. UNA PRUEBA DE KLEIN
+Endpoint > Requests / prueba. Copiar prueba-klein.json y enviar UNA vez.
+No reenviar si está IN_QUEUE o INITIALIZING. Cache miss inicial puede tardar.
+Usar mismo ID para consultar estado. Async /run, no /runsync en cold start.
+Logs: MODEL_LOCAL cache para UNET y MODEL_LOCAL baked para auxiliares.
+Si falta caché, revisar campo Model y revisión; no añadir un volumen.
+Imagen de salida en artifacts[].base64: descargar enseguida. Los resultados
+async se conservan temporalmente (30 minutos). El cliente de la suite local
+puede guardar el archivo automáticamente.
+Si exportas la respuesta JSON desde RunPod, puedes decodificarla en el PC:
+python serverless/save_result.py RESPUESTA.json --output CARPETA_RESULTADOS
+Sin S3, este piloto admite hasta 4 MB de archivos de salida. No se conservan
+salidas mayores tras apagar: revisar error, no repetir a ciegas.
 
-Documentación oficial:
+5. COMPROBAR GASTO Y APAGADO ANTES DE QWEN
+Esperar apagado tras 60 s sin trabajos y comprobar workers activos=0.
+Revisar Billing + Balance; pueden tardar en reflejar el consumo.
+Objetivo inicial: no más de 2 USD entre las dos pruebas, incluyendo arranques.
+Si falla o el gasto se acerca a ese objetivo, parar y revisar.
+Si hay reinicios repetidos, desactivar endpoint / max workers=0 si la consola
+lo permite. No dejarlo desatendido ni automatizar reintentos.
+
+6. QWEN, DESPUÉS DE COMPROBAR KLEIN
+Crear otro endpoint desde MISMO repo/rama:
+  Dockerfile: /Dockerfile.qwen. Nombre: anime-qwen-edit-cache48.
+  Mismos ajustes de GPU/timeout/workers, sin volumen.
+  STUDIO_MODEL=qwen ya viene del Dockerfile; no sobrescribirlo con klein.
+  Cached model:
+https://huggingface.co/drbaph/Qwen-Image-Edit-2511-FP8:a0e0b1e63b339cfb14e87d680897921031b29287
+Modelo público, sin token gated. Enviar prueba-qwen.json UNA vez.
+Comprobar logs, imagen, gasto y apagado igual que antes.
+No enviar prueba-klein al endpoint Qwen ni viceversa.
+
+PRESUPUESTO: L40S A 1,89 USD/H
+1 minuto facturable: 0,0315 USD. 15 minutos: 0,4725 USD.
+Cada espera ociosa de 60 s añade 0,0315 USD por worker.
+Dos ejecuciones de 15 minutos y 60 s ociosos cada una: 1,008 USD,
+SIN incluir inicialización u otros costes que registre la plataforma.
+Es aritmética de tarifa, no una predicción de duración ni un límite de cuenta.
+Execution timeout no limita todos los reintentos ni el gasto global.
+La carga de pesos en RAM/VRAM sigue consumiendo tiempo de worker.
+No se han medido todavía estos renders ni construido estos dos contenedores.
+
+REFERENCIAS
+https://docs.runpod.io/serverless/endpoints/model-caching
+https://docs.runpod.io/serverless/endpoints/endpoint-configurations
 https://docs.runpod.io/serverless/workers/github-integration
-https://docs.runpod.io/serverless/endpoints/send-requests
-https://docs.runpod.io/storage/globalvolume/overview
-https://docs.runpod.io/storage/globalvolume/globalvolume-serverless
+https://huggingface.co/Alissonerdx/CharacterSheet
+https://huggingface.co/drbaph/Qwen-Image-Edit-2511-FP8

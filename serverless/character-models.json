@@ -1,0 +1,82 @@
+{
+  "klein": {
+    "stage": "01B_quadview",
+    "files": [
+      {
+        "folder": "diffusion_models",
+        "repo": "black-forest-labs/FLUX.2-klein-9b-fp8",
+        "filename": "flux-2-klein-9b-fp8.safetensors",
+        "size": 9433061528,
+        "sha256": "865ba09f5b4c3cbd3468a4bd3acb9fcb2f8740c54317482f0bcd4ed1d3655cee",
+        "path": "flux-2-klein-9b-fp8.safetensors",
+        "revision": "4d7225e69b516f7dc74779d1f6602abbe6ab4647",
+        "source": "cache"
+      },
+      {
+        "folder": "text_encoders",
+        "repo": "Comfy-Org/flux2-klein-9B",
+        "filename": "qwen_3_8b_fp8mixed.safetensors",
+        "size": 8664848742,
+        "sha256": "abad16806e0cbabc54e0325d6565847443fe396d5f0be38bb3cd3fe75a1201d6",
+        "path": "split_files/text_encoders/qwen_3_8b_fp8mixed.safetensors",
+        "revision": "1138ce884c8e977cdacacbe779784fec4426bb3f",
+        "source": "baked"
+      },
+      {
+        "folder": "vae",
+        "repo": "Comfy-Org/flux2-dev",
+        "filename": "flux2-vae.safetensors",
+        "size": 336213556,
+        "sha256": "d64f3a68e1cc4f9f4e29b6e0da38a0204fe9a49f2d4053f0ec1fa1ca02f9c4b5",
+        "path": "split_files/vae/flux2-vae.safetensors",
+        "revision": "9630c1b4b6e690497ae0c19bb6b1b35d4ebedcb7",
+        "source": "baked"
+      },
+      {
+        "folder": "loras",
+        "repo": "Alissonerdx/CharacterSheet",
+        "filename": "QuadView_klein9b_v1.safetensors",
+        "size": 331379560,
+        "sha256": "d05d84e1dfcfffa8b099e562a11b0e26720a982b0dad0f872289ce5945c75d71",
+        "path": "QuadView_klein9b_v1.safetensors",
+        "revision": "3dc4295163dacc924d213168d67bf16850fd954f",
+        "source": "baked"
+      }
+    ]
+  },
+  "qwen": {
+    "stage": "02_expresion",
+    "files": [
+      {
+        "folder": "diffusion_models",
+        "repo": "drbaph/Qwen-Image-Edit-2511-FP8",
+        "filename": "qwen_image_edit_2511_fp8_e4m3fn.safetensors",
+        "size": 20430635216,
+        "sha256": "0e5d929c7e7a970170e1655b058d7c28961c4b86c847367a9499e94605e391a5",
+        "path": "qwen_image_edit_2511_fp8_e4m3fn.safetensors",
+        "revision": "a0e0b1e63b339cfb14e87d680897921031b29287",
+        "source": "cache"
+      },
+      {
+        "folder": "text_encoders",
+        "repo": "Comfy-Org/Qwen-Image",
+        "filename": "qwen_2.5_vl_7b_fp8_scaled.safetensors",
+        "size": 9384670680,
+        "sha256": "cb5636d852a0ea6a9075ab1bef496c0db7aef13c02350571e388aea959c5c0b4",
+        "path": "split_files/text_encoders/qwen_2.5_vl_7b_fp8_scaled.safetensors",
+        "revision": "1f12b17be14c89b026c51a91d67c32f84bb047bc",
+        "source": "baked"
+      },
+      {
+        "folder": "vae",
+        "repo": "Comfy-Org/Qwen-Image",
+        "filename": "qwen_image_vae.safetensors",
+        "size": 253806246,
+        "sha256": "a70580f0213e67967ee9c95f05bb400e8fb08307e017a924bf3441223e023d1f",
+        "path": "split_files/vae/qwen_image_vae.safetensors",
+        "revision": "1f12b17be14c89b026c51a91d67c32f84bb047bc",
+        "source": "baked"
+      }
+    ]
+  }
+}

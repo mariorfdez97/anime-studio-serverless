@@ -1,5 +1,9 @@
 .git
+.github
 .env
-__pycache__
+**/__pycache__
+**/*.pyc
 assets
-*.pyc
+private-requests
+prueba-*.json
+**/prueba-*.json

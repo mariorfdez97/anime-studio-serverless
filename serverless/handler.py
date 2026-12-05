@@ -17,6 +17,7 @@ import uuid
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 import studio
+from serverless.cached_models import mount_models, spec_for
 
 LOCK=threading.Lock()
 MAX_INLINE=4_000_000
@@ -26,9 +27,30 @@ def check_input(data):
     profile=data.get('profile','nube48')
     if profile!=os.environ.get('STUDIO_PROFILE','nube48'):raise ValueError('El perfil no coincide con el worker desplegado')
     stage=data.get('stage');manifest=studio.read(ROOT/'suite.json')
+    if os.environ.get('STUDIO_STORAGE')=='cached' and stage!=spec_for()['stage']:
+        raise ValueError('Este endpoint solo admite la etapa '+spec_for()['stage'])
     if not any(s['id']==stage and s['profile']==profile for s in manifest['stages']):raise ValueError('Etapa desconocida')
     graph=data.get('workflow')
     if not isinstance(graph,dict) or not 1<=len(graph)<=100:raise ValueError('workflow API vacío o demasiado grande')
+    if os.environ.get('STUDIO_STORAGE')=='cached':
+        from serverless.cached_models import required_rows
+        required_rows(graph,spec_for())
+        allowed={'UNETLoader','LoraLoaderModelOnly','CLIPLoader','VAELoader','LoadImage','VAEEncode',
+                 'CLIPTextEncode','ConditioningZeroOut','ReferenceLatent','EmptyFlux2LatentImage',
+                 'KSampler','VAEDecode','SaveImage','ModelSamplingAuraFlow','TextEncodeQwenImageEditPlus',
+                 'FluxKontextMultiReferenceLatentMethod','EmptySD3LatentImage'}
+        if any(n.get('class_type') not in allowed for n in graph.values()):
+            raise ValueError('Solo nodos de imagen aprobados en esta prueba')
+        for node in graph.values():
+            values=node.get('inputs',{})
+            if any(type(values.get(f,1)) is not int or not 1<=values.get(f,1)<=1024 for f in ('width','height')):
+                raise ValueError('Prueba cached: dimensiones de hasta 1024 píxeles')
+            if values.get('width',1)*values.get('height',1)>786432:
+                raise ValueError('Prueba cached: máximo 1024x768 píxeles')
+            if node.get('class_type')=='KSampler':
+                limit=8 if os.environ.get('STUDIO_MODEL','klein')=='klein' else 28
+                if type(values.get('steps')) is not int or not 1<=values['steps']<=limit:
+                    raise ValueError('Demasiados pasos para esta prueba')
     info=studio.read(ROOT/'serverless/schema.json')
     for key,node in graph.items():
         if not isinstance(key,str) or not key.isdigit():raise ValueError('ID de nodo inválido')
@@ -56,6 +78,10 @@ def check_input(data):
 class Engine:
     def __init__(self):self.process=None;self.packs=set();self.server='http://127.0.0.1:8188'
     def prepare(self,graph,profile):
+        if os.environ.get('STUDIO_STORAGE')=='cached':
+            cache_models=mount_models(graph)
+            self.start(profile,cache_models,sorted({r['folder'] for r in spec_for()['files']}))
+            return
         cache=Path(os.environ.get('STUDIO_CACHE','/runpod-volume/anime-studio'))
         if not Path('/runpod-volume').is_dir() and not os.environ.get('STUDIO_ALLOW_EPHEMERAL'):
             raise RuntimeError('Monta almacenamiento persistente en /runpod-volume; no descargar 50+ GB en cada arranque.')
@@ -70,12 +96,14 @@ class Engine:
         if missing:
             # One worker / serialized requests. Verify downloads once per process, cache across cold starts.
             studio.download(cache,','.join(sorted(missing)),profile);self.packs.update(missing)
+        self.start(profile,cache/'models',sorted({r['folder'] for r in catalog}))
+
+    def start(self,profile,model_root,folders):
         if self.process is None or self.process.poll() is not None:
             comfy=Path(os.environ.get('COMFY_ROOT','/opt/ComfyUI'))
-            config=Path(tempfile.gettempdir())/'anime-model-paths.yaml';cache.mkdir(parents=True,exist_ok=True)
-            folders=sorted({r['folder'] for r in catalog})
+            config=Path(tempfile.gettempdir())/'anime-model-paths.yaml'
             # JSON is a valid YAML document. Avoid shell/YAML interpolation.
-            config.write_text(json.dumps({'anime_studio':{'base_path':str(cache/'models'),'is_default':True,**{f:f for f in folders}}}),encoding='utf-8')
+            config.write_text(json.dumps({'anime_studio':{'base_path':str(model_root),'is_default':True,**{f:f for f in folders}}}),encoding='utf-8')
             cmd=[sys.executable,str(comfy/'main.py'),'--listen','127.0.0.1','--port','8188','--reserve-vram','2','--extra-model-paths-config',str(config)]
             if profile=='nube24':cmd.append('--lowvram')
             self.process=subprocess.Popen(cmd,cwd=comfy)
@@ -119,6 +147,8 @@ def process_job(job,engine=None):
         elif total<=MAX_INLINE:
             artifacts=[{'filename':p.name,'base64':base64.b64encode(p.read_bytes()).decode('ascii')} for p in files]
         else:
+            if os.environ.get('STUDIO_STORAGE')=='cached':
+                raise RuntimeError('Resultado mayor de 4 MB sin almacenamiento de salidas. No se conserva tras apagar el worker; configura S3 para resultados mayores.')
             # Preserve a paid result instead of losing it when the inline response is too large.
             dest=Path(os.environ.get('STUDIO_CACHE','/runpod-volume/anime-studio'))/'resultados'/uuid.uuid4().hex;dest.mkdir(parents=True)
             for p in files:shutil.copyfile(p,dest/p.name)
